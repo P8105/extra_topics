@@ -1,0 +1,97 @@
+---
+title: "Shiny Dashboard"
+output: 
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
+    source_code: embed
+runtime: shiny
+---
+
+```{r setup, include=FALSE}
+library(flexdashboard)
+library(tidyverse)
+library(viridis)
+library(p8105.datasets)
+library(plotly)
+
+data(nyc_airbnb)
+
+nyc_airbnb = 
+  nyc_airbnb |> 
+  mutate(stars = review_scores_location / 2) |> 
+  select(
+    borough = neighbourhood_group, neighbourhood, lat, long, stars, price,
+    room_type
+  ) |> 
+  drop_na(stars)
+```
+
+Column {.sidebar}
+-----------------------------------------------------------------------
+
+```{r}
+borough_options = nyc_airbnb |>  pull(borough) |> unique()
+
+selectInput(
+  inputId = "borough_choice", 
+  label = h3("Borough Choice"),
+  choices = borough_options, 
+  selected = "Manhattan"
+)
+
+sliderInput(
+  inputId = "price_choice", 
+  label = h3("Price Choice"),
+  min = 0,
+  max = 1000, 
+  value = c(100, 400)
+)
+
+radioButtons(
+  inputId = "room_choice",
+  label = h3("Room choice"),
+  choices = c("Entire home/apt", "Shared room", "Private room")
+)
+```
+
+Column {data-width=650}
+-----------------------------------------------------------------------
+
+### Chart A
+
+```{r}
+renderPlotly(
+  nyc_airbnb |> 
+    filter(
+      borough == input[["borough_choice"]], 
+      price <= input[["price_choice"]][2],
+      price >= input[["price_choice"]][1],
+      room_type == input[["room_choice"]]
+    ) |> 
+    plot_ly(
+      x = ~lat, y = ~long, type = "scatter", mode = "markers",
+      color = ~price)
+)
+```
+
+Column {data-width=350}
+-----------------------------------------------------------------------
+
+### Chart B
+
+```{r}
+renderPrint(
+  input[["price_choice"]]
+)
+```
+
+### Chart C
+
+```{r}
+renderPrint(
+  input[["room_choice"]]
+)
+
+```
+
